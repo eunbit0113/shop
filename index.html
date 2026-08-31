@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>트렌디 모던 쇼핑몰</title>
+    <script src="https://cdn.iamport.kr/v1/iamport.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+        body { background-color: #f8f9fa; color: #111; padding-bottom: 60px; }
+
+        /* Header */
+        header { background: #fff; height: 60px; padding: 0 5%; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; position: sticky; top: 0; z-index: 100; }
+        .logo { font-size: 20px; font-weight: 900; letter-spacing: -0.5px; cursor: pointer; }
+        .cart-btn { background: #111; color: #fff; border: none; padding: 8px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+        /* Hero Banner */
+        .hero { background: #111; color: #fff; padding: 40px 5%; text-align: center; }
+        .hero h1 { font-size: 24px; font-weight: 800; margin-bottom: 8px; }
+        .hero p { font-size: 14px; color: #aaa; }
+
+        /* Main Container */
+        .container { max-width: 1100px; margin: 30px auto; padding: 0 20px; display: grid; grid-template-columns: 1fr; gap: 30px; }
+        @media (min-width: 768px) {
+            .container { grid-template-columns: 2fr 1fr; }
+        }
+
+        /* Product List */
+        .section-title { font-size: 18px; font-weight: 700; margin-bottom: 15px; }
+        .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 15px; }
+        .product-card { background: #fff; border-radius: 12px; overflow: hidden; border: 1px solid #eee; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.2s; }
+        .product-card:hover { transform: translateY(-4px); }
+        .product-img { width: 100%; height: 160px; background: #e9ecef; display: flex; align-items: center; justify-content: center; color: #adb5bd; font-weight: 700; font-size: 14px; }
+        .product-info { padding: 12px; }
+        .product-name { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+        .product-price { font-size: 15px; font-weight: 800; color: #000; margin-bottom: 10px; }
+        .btn-add { width: 100%; background: #f1f3f5; color: #333; border: none; padding: 8px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; }
+        .btn-add:hover { background: #111; color: #fff; }
+
+        /* Cart Side Area */
+        .cart-box { background: #fff; border-radius: 12px; border: 1px solid #eee; padding: 20px; height: fit-content; position: sticky; top: 80px; }
+        .cart-items { max-height: 280px; overflow-y: auto; margin-bottom: 15px; }
+        .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1f3f5; font-size: 13px; }
+        .cart-item-info { display: flex; flex-direction: column; }
+        .cart-item-title { font-weight: 700; }
+        .cart-item-price { color: #666; font-size: 12px; }
+        .btn-remove { background: none; border: none; color: #ff6b6b; cursor: pointer; font-weight: 700; font-size: 12px; }
+
+        .cart-summary { border-top: 2px solid #111; padding-top: 15px; }
+        .summary-row { display: flex; justify-content: space-between; font-size: 15px; font-weight: 800; }
+        .btn-pay { width: 100%; background: #fee500; color: #000; border: none; padding: 14px; border-radius: 8px; font-size: 15px; font-weight: 800; margin-top: 15px; cursor: pointer; }
+        .btn-pay:hover { background: #fada0a; }
+
+        /* Empty State */
+        .empty-msg { text-align: center; color: #aaa; font-size: 13px; padding: 30px 0; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">SHOP</div>
+        <button class="cart-btn" onclick="scrollToCart()">🛒 장바구니 <span id="cart-count">0</span></button>
+    </header>
+
+    <section class="hero">
+        <h1>2026 NEW COLLECTION</h1>
+        <p>지금 가장 인기가 많은 트렌드 아이템을 만나보세요.</p>
+    </section>
+
+    <div class="container">
+        <div>
+            <h2 class="section-title">전체 상품</h2>
+            <div class="product-grid" id="product-grid"></div>
+        </div>
+
+        <div class="cart-box" id="cart-box">
+            <h2 class="section-title">장바구니</h2>
+            <div class="cart-items" id="cart-items">
+                <div class="empty-msg">장바구니가 비어 있습니다.</div>
+            </div>
+            <div class="cart-summary">
+                <div class="summary-row">
+                    <span>총 결제 금액</span>
+                    <span id="total-price">0원</span>
+                </div>
+                <button class="btn-pay" onclick="requestPay()">카카오페이로 구매하기</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. 상품 데이터 목록
+        const products = [
+            { id: 1, name: '미니멀 미니 가죽 지갑', price: 39000 },
+            { id: 2, name: '시그니처 오버핏 맨투맨', price: 49000 },
+            { id: 3, name: '데일리 캔버스 토트백', price: 29000 },
+            { id: 4, name: '클래식 볼캡 모자', price: 25000 },
+            { id: 5, name: '와이드 데님 팬츠', price: 59000 },
+            { id: 6, name: '어반 스니커즈', price: 89000 }
+        ];
+
+        let cart = [];
+
+        // 2. 화면에 상품 생성 출력
+        function renderProducts() {
+            const grid = document.getElementById('product-grid');
+            grid.innerHTML = products.map(p => `
+                <div class="product-card">
+                    <div class="product-img">ITEM IMAGE</div>
+                    <div class="product-info">
+                        <div class="product-name">${p.name}</div>
+                        <div class="product-price">${p.price.toLocaleString()}원</div>
+                        <button class="btn-add" onclick="addToCart(${p.id})">담기</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 3. 장바구니에 담기
+        function addToCart(productId) {
+            const item = products.find(p => p.id === productId);
+            cart.push(item);
+            updateCartUI();
+        }
+
+        // 4. 장바구니에서 삭제
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateCartUI();
+        }
+
+        // 5. 장바구니 UI 업데이트
+        function updateCartUI() {
+            const cartItemsEl = document.getElementById('cart-items');
+            const cartCountEl = document.getElementById('cart-count');
+            const totalPriceEl = document.getElementById('total-price');
+
+            cartCountEl.innerText = cart.length;
+
+            if (cart.length === 0) {
+                cartItemsEl.innerHTML = '<div class="empty-msg">장바구니가 비어 있습니다.</div>';
+                totalPriceEl.innerText = '0원';
+                return;
+            }
+
+            let total = 0;
+            cartItemsEl.innerHTML = cart.map((item, idx) => {
+                total += item.price;
+                return `
+                    <div class="cart-item">
+                        <div class="cart-item-info">
+                            <span class="cart-item-title">${item.name}</span>
+                            <span class="cart-item-price">${item.price.toLocaleString()}원</span>
+                        </div>
+                        <button class="btn-remove" onclick="removeFromCart(${idx})">삭제</button>
+                    </div>
+                `;
+            }).join('');
+
+            totalPriceEl.innerText = total.toLocaleString() + '원';
+        }
+
+        // 모바일 화면 장바구니로 이동
+        function scrollToCart() {
+            document.getElementById('cart-box').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 6. 결제하기 (포트원 연동)
+        var IMP = window.IMP;
+        IMP.init("imp00000000"); // 테스트용 가맹점 식별코드
+
+        function requestPay() {
+            if (cart.length === 0) {
+                alert("장바구니에 상품을 하나 이상 담아주세요!");
+                return;
+            }
+
+            const totalAmount = cart.reduce((sum, item) => sum + item.price, 0);
+
+            IMP.request_pay({
+                pg: "kakaopay.TC0ONETIME",
+                pay_method: "card",
+                merchant_uid: "order_" + new Date().getTime(),
+                name: cart[0].name + (cart.length > 1 ? ` 외 ${cart.length - 1}건` : ''),
+                amount: totalAmount,
+                buyer_email: "buyer@example.com",
+                buyer_name: "구매자",
+                buyer_tel: "010-0000-0000"
+            }, function (rsp) {
+                if (rsp.success) {
+                    alert("결제가 완료되었습니다!");
+                    cart = [];
+                    updateCartUI();
+                } else {
+                    alert("결제 테스트 창 호출: " + rsp.error_msg);
+                }
+            });
+        }
+
+        // 초기화 실행
+        renderProducts();
+    </script>
+</body>
+</html>
